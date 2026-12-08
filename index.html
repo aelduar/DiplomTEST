@@ -1528,8 +1528,8 @@ document.querySelectorAll('.vnum').forEach(e=>e.textContent=APP_VERSION);
 document.querySelectorAll('.vdate').forEach(e=>e.textContent=APP_DATE);
 document.title='Печать дипломов и приложений (бета v'+APP_VERSION+')';
 /* start */
-if(S.form&&FORMS[S.form]){ $('#menu').classList.add('hidden'); $('#app').classList.remove('hidden'); applyFormVisibility(); applyPanel(); }
-else { S.form=null; showMenu(); }
+if(!(S.form&&FORMS[S.form])) S.form=null;
+showMenu(); // the start page (blank selection) always opens first
 }
 </script>
 </body>
