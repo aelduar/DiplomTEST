@@ -422,7 +422,8 @@ main:not(.empty) .drop{padding:16px}
         <label style="display:block;margin-top:8px"><input type="checkbox" data-k="autoFit"> Уменьшать шрифт, если таблица не помещается в 2 бланка</label>
         <label style="display:block"><input type="checkbox" data-k="headerOnAll"> Заполнять шапку и подписи на дополнительных бланках</label>
         <label style="display:block"><input type="checkbox" data-k="latin"> Буквенные оценки латиницей (А→A, В→B …)</label>
-        <label style="display:block"><input type="checkbox" data-k="numbering"> Нумеровать строки (№ п/п)</label>
+        <label style="display:block"><input type="checkbox" data-k="moduleCodes"> В колонке «№» — код модуля (БМ1, ПМ1 …)</label>
+        <label style="display:block"><input type="checkbox" data-k="numbering"> Нумеровать строки (№ п/п), если коды модулей выключены</label>
         <label style="display:block"><input type="checkbox" data-k="numberModulesOnly"> Номер только у модулей и отдельных дисциплин</label>
       </div>
     </div>
@@ -601,7 +602,7 @@ const store = {
   set(k,v){try{localStorage.setItem('dipl:'+k,JSON.stringify(v))}catch(e){}}
 };
 const DEFAULTS = {yearFrom:'',yearTo:'',orgKz:'',orgRu:'',specKz:'',specRu:'',qualKz:'',qualRu:'',
-  deputy:'',curator:'',headerFont:12,maxFont:9,minFont:5,latin:true,numbering:true,numberModulesOnly:true,autoFit:false,headerOnAll:true,
+  deputy:'',curator:'',headerFont:12,maxFont:9,minFont:5,latin:true,moduleCodes:true,numbering:true,numberModulesOnly:true,autoFit:false,headerOnAll:true,
   formKz:'күндізгі',formRu:'очная',
   dipOrgKz1:'“Мағжан Жұмабаев\nатындағы жоғары колледж” КМҚК-ге',dipOrgKz2:'“Мағжан Жұмабаев\nатындағы жоғары колледж” КМҚК-нің',
   dipOrgRu1:'“Высший колледж\nимени Магжана Жумабаева”',dipOrgRu2:'КГКП\n“Высший колледж имени Магжана Жумабаева”',
@@ -861,12 +862,22 @@ function placeText(parent,text,lines,pt,K,align,edit,ph,whole,forceP,forceMode){
   return p;
 }
 
+const MOD_RE=/^\s*(БМ|ПМ|КМ)\s*(\d+)[\s.:–-]*/i;
 function printableRows(){
   let n=0;
   return S.rows.map((r,idx)=>({...r,idx})).filter(r=>r.on).map(r=>{
     let no='';
+    if(S.common.moduleCodes){
+      // the «№» column holds the module code (БМ1, ПМ1 / КМ1 …); the code is removed from the module name
+      if(r.type==='module'){
+        const mk=String(r.kz||'').match(MOD_RE), mr=String(r.ru||'').match(MOD_RE);
+        return {...r,noKz:mk?mk[1].toUpperCase()+mk[2]:'',noRu:mr?mr[1].toUpperCase()+mr[2]:'',
+          kz:mk?String(r.kz).replace(MOD_RE,''):r.kz, ru:mr?String(r.ru).replace(MOD_RE,''):r.ru};
+      }
+      return {...r,noKz:'',noRu:''};
+    }
     if(S.common.numbering && r.type!=='section'){ if(!S.common.numberModulesOnly || r.type!=='subject') no=String(++n); }
-    return {...r,no};
+    return {...r,noKz:no,noRu:no};
   });
 }
 const measure=document.getElementById('measure');
@@ -901,7 +912,7 @@ function planTable(rows,lang){
 let planCache={};
 function getPlan(lang){
   const C=S.common;
-  const key=S.form+lang+JSON.stringify(S.rows.map(r=>[r.on,r.kz,r.ru,r.type,r.hours,r.credits]))+C.maxFont+C.minFont+C.autoFit+C.numbering+C.numberModulesOnly;
+  const key=S.form+lang+JSON.stringify(S.rows.map(r=>[r.on,r.kz,r.ru,r.type,r.hours,r.credits]))+C.maxFont+C.minFont+C.autoFit+C.numbering+C.numberModulesOnly+C.moduleCodes;
   if(!planCache[key]){const rows=printableRows();planCache[key]={rows,...planTable(rows,lang)}}
   return planCache[key];
 }
@@ -959,7 +970,9 @@ function buildSheet(stu,lang,withBg,edit,page,ti,plan){
         fontWeight:bold?'bold':'normal'},st||{}),txt??'');
       d.dataset.col=ci; if(edit&&key)d.dataset.edit=key;
       if(edit&&S.sel.includes('col'+ci+'@'+gid))d.classList.add('selcol');};
-    cell(0,r.no,null);
+    {const code=lang==='kz'?r.noKz:r.noRu;
+      if(code){const w=X[1]-X[0]-0.5;let q=plan.pt;while(q>4&&textW(code,q)*25.4/96>w)q-=0.25;
+        cell(0,code,null,'c',{fontSize:q+'pt',whiteSpace:'nowrap'})}}
     cell(1,lang==='kz'?r.kz:r.ru,`r:${r.idx}:${lang}`,'name',{left:(X[1]+0.8+cx[1])+'mm',width:(X[2]-X[1]-1.6)+'mm'});
     cell(2,r.hours,`r:${r.idx}:hours`); cell(3,r.credits,`r:${r.idx}:credits`);
     if(r.g!=null){[0,1,2,3].forEach(k=>{const key=`${r.idx}:${k}`,v=getVal('g:'+key,stu);
@@ -1027,7 +1040,7 @@ function renderCommon(){
       planCache={}; saveAll(); renderChecks(); refreshPreviewDebounced()};
   });
 }
-const DISPLAY_KEYS=['headerFont','maxFont','minFont','autoFit','headerOnAll','latin','numbering','numberModulesOnly'];
+const DISPLAY_KEYS=['headerFont','maxFont','minFont','autoFit','headerOnAll','latin','moduleCodes','numbering','numberModulesOnly'];
 $('#btnDefaults').onclick=()=>{DISPLAY_KEYS.forEach(k=>S.common[k]=DEFAULTS[k]);planCache={};saveAll();renderCommon();refreshPreview()};
 document.addEventListener('focusout',e=>{const i=e.target;if(i&&i.matches&&i.matches('#cardCommon input[type=number]')&&i.classList.contains('miss')){i.value=S.common[i.dataset.k];i.classList.remove('miss');i.title=''}});
 function renderStudents(){
@@ -1582,7 +1595,7 @@ function closeEditor(commit){
 }
 
 window.__dbg={S,buildSheets,curLang,chooseForm,buildWorkbook,sampleModel,currentModel,readExtraSheets,parseRows,loadParsed};
-const APP_VERSION='0.9.7', APP_DATE='08.12.2026';
+const APP_VERSION='0.9.8', APP_DATE='08.12.2026';
 document.querySelectorAll('.vnum').forEach(e=>e.textContent=APP_VERSION);
 document.querySelectorAll('.vdate').forEach(e=>e.textContent=APP_DATE);
 document.title='Печать дипломов и приложений (бета v'+APP_VERSION+')';
