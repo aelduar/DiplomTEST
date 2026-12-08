@@ -799,13 +799,20 @@ function placeText(parent,text,lines,pt,K,align,edit,ph,whole,forceP){
   const wmm=L=>{const w=(L.x2-L.x1)*K;return w<16?w-0.4:w-2};
   const fits=(s,p,L)=>textW(s,p)<=mmToPx(wmm(L));
   if(!text){ if(parent&&edit&&ph){const L=lines[0];const d=el(parent,'t ph'+(S.marking?' miss':''),{left:L.x1*K+((L.x2-L.x1)*K-wmm(L))/2+'mm',top:L.y*K+'mm',fontSize:(forceP||pt)+'pt',width:wmm(L)+'mm',textAlign:align},ph);d.dataset.edit=edit} return null; }
-  /* names are never split: the whole text goes on the first line where it fits */
+  /* names: the whole name on line 1 if it fits; otherwise the surname stays on line 1 and the first name + patronymic go to line 2 */
   if(whole){
-    let L=null,p=null;
-    if(forceP){p=forceP;L=lines.find(l=>fits(text,p,l))||null}
-    else{outer:for(const l of lines){for(let q=pt;q>=Math.max(pt-2,7)-1e-9;q-=0.25){if(fits(text,q,l)){L=l;p=q;break outer}}}}
-    if(!L){L=lines.reduce((a,b)=>(b.x2-b.x1)>(a.x2-a.x1)?b:a); if(!p){p=pt; while(p>6&&!fits(text,p,L))p-=0.25}}
-    if(parent){const d=el(parent,'t',{left:L.x1*K+((L.x2-L.x1)*K-wmm(L))/2+'mm',top:L.y*K+'mm',fontSize:p+'pt',width:wmm(L)+'mm',textAlign:'center'},text);if(edit)d.dataset.edit=edit}
+    const words=text.split(' '), sur=words[0], rest=words.slice(1).join(' ');
+    const one=p=>fits(text,p,lines[0])?[[lines[0],text]]:null;
+    const two=p=>(lines[1]&&rest&&fits(sur,p,lines[0])&&fits(rest,p,lines[1]))?[[lines[0],sur],[lines[1],rest]]:null;
+    const next=p=>{const l=lines.slice(1).find(l=>fits(text,p,l));return l?[[l,text]]:null};
+    const lo=Math.max(pt-2,7)-1e-9;
+    const scan=fn=>{for(let q=pt;q>=lo;q-=0.25){const r=fn(q);if(r)return [q,r]}return null};
+    let p,pl=null;
+    if(forceP){p=forceP;pl=one(p)||two(p)||next(p)}
+    else{const r=scan(one)||scan(two)||scan(next); if(r){[p,pl]=r}}
+    if(!pl){const L=lines.reduce((a,b)=>(b.x2-b.x1)>(a.x2-a.x1)?b:a);
+      if(!forceP){p=pt;while(p>6&&!fits(text,p,L))p-=0.25} pl=[[L,text]]}
+    if(parent) pl.forEach(([L,s])=>{const d=el(parent,'t',{left:L.x1*K+((L.x2-L.x1)*K-wmm(L))/2+'mm',top:L.y*K+'mm',fontSize:p+'pt',width:wmm(L)+'mm',textAlign:'center'},s);if(edit)d.dataset.edit=edit});
     return p;
   }
   /* fit into the first k lines (a line too short for the next word stays empty) */
@@ -1547,7 +1554,7 @@ function closeEditor(commit){
 }
 
 window.__dbg={S,buildSheets,curLang,chooseForm,buildWorkbook,sampleModel,currentModel,readExtraSheets,parseRows,loadParsed};
-const APP_VERSION='0.9.4', APP_DATE='08.12.2026';
+const APP_VERSION='0.9.5', APP_DATE='08.12.2026';
 document.querySelectorAll('.vnum').forEach(e=>e.textContent=APP_VERSION);
 document.querySelectorAll('.vdate').forEach(e=>e.textContent=APP_DATE);
 document.title='Печать дипломов и приложений (бета v'+APP_VERSION+')';
