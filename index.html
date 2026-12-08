@@ -108,6 +108,9 @@
   #check ul{margin:4px 0 0;padding-left:18px}
   #marq{position:absolute;border:1.5px dashed #1f5fbf;background:rgba(31,95,191,.10);pointer-events:none;z-index:15}
   #previewWrap.editmode #previewScale{user-select:none}
+  .beta{display:inline-block;vertical-align:middle;font:700 11px/1 system-ui,sans-serif;letter-spacing:.04em;color:#fff;background:#e8710a;border-radius:99px;padding:5px 9px}
+  #menu h2 .beta{font-size:12px;margin-left:8px;position:relative;top:-3px}
+  .ver{margin-top:28px;padding-top:14px;border-top:1px solid var(--line);color:var(--mute);font-size:13px}
   #printArea{display:none}
   @media print{
     body{background:#fff}
@@ -126,15 +129,17 @@
   <button id="togglePanel" title="Скрыть или показать боковую панель">◀ Скрыть панель</button>
   <h1 id="formTitle">Печать дипломов и приложений</h1>
   <span class="sub" id="topInfo"></span>
+  <span class="beta" style="margin-left:auto" title="Бета-тест">БЕТА · v<span class="vnum"></span></span>
 </header>
 
 <div id="menu">
-  <h2>Какой бланк будем заполнять?</h2>
+  <h2>Какой бланк будем заполнять? <span class="beta">БЕТА-ТЕСТ</span></h2>
   <p class="lead">Выберите бланк. Данные из Excel и введённые поля сохраняются, бланк можно сменить в любой момент кнопкой «☰ Бланки».</p>
   <div class="grp-h">Приложения к диплому (печатаются отдельно на каз. и рус. бланк)</div>
   <div class="forms" id="formsSupp"></div>
   <div class="grp-h">Дипломы (каз. и рус. текст на одном развороте)</div>
   <div class="forms" id="formsDipl"></div>
+  <div class="ver">Бета-тест · версия <b class="vnum"></b> от <span class="vdate"></span>. Если что-то работает не так — сообщите разработчику.</div>
 </div>
 
 <main id="app" class="hidden">
@@ -1242,6 +1247,10 @@ function closeEditor(commit){
 }
 
 window.__dbg={S,buildSheets,curLang,chooseForm,buildWorkbook,sampleModel,currentModel,readExtraSheets,parseRows,loadParsed};
+const APP_VERSION='0.9', APP_DATE='08.12.2026';
+document.querySelectorAll('.vnum').forEach(e=>e.textContent=APP_VERSION);
+document.querySelectorAll('.vdate').forEach(e=>e.textContent=APP_DATE);
+document.title='Печать дипломов и приложений (бета v'+APP_VERSION+')';
 /* start */
 if(S.form&&FORMS[S.form]){ $('#menu').classList.add('hidden'); $('#app').classList.remove('hidden'); applyFormVisibility(); applyPanel(); }
 else { S.form=null; showMenu(); }
