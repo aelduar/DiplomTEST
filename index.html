@@ -222,7 +222,17 @@ label.f{font-size:12px;font-weight:500;color:#475467;margin:12px 0 5px}
 .switch input:checked+.sl::after{transform:translateX(16px)}
 .switch input:focus-visible+.sl{box-shadow:0 0 0 3px rgba(36,86,214,.25)}
 .pv-opts{align-items:center}
-.calib{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:#475467}
+.calbtn{margin-left:auto;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;border:1.5px solid #c9d3e6;background:#fff;font-weight:600;font-size:14px;color:#1f2a44;box-shadow:0 1px 2px rgba(16,24,40,.06)}
+.calbtn:hover{border-color:var(--acc);background:var(--acc2)}
+.calbtn .gear{font-size:16px}
+.calbtn .calv{font-weight:500;font-size:12.5px;color:#475467;background:#f2f4f7;border-radius:7px;padding:2px 8px}
+.calbtn .calv.on{background:#fff4e0;color:#9a5b00}
+.calbtn .chev{color:#667085;transition:transform .15s}
+.calbtn[aria-expanded=true]{border-color:var(--acc);background:var(--acc2)}
+.calbtn[aria-expanded=true] .chev{transform:rotate(180deg)}
+.calib{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:13px;color:#475467;padding:10px 12px;background:#fff;border:1px solid var(--line);border-radius:10px}
+.calib.hidden{display:none}
+.cal-help{flex-basis:100%}
 .calib label{display:inline-flex;align-items:center;gap:6px;font-weight:500}
 .calib input{width:76px;padding:6px 8px}
 .calib #calS{width:84px}
@@ -445,12 +455,15 @@ main:not(.empty) .drop{padding:16px}
       <div class="pv-opts">
         <label class="switch"><input type="checkbox" id="editMode"><span class="sl"></span>Режим правки</label>
         <label class="switch"><input type="checkbox" id="showBg" checked><span class="sl"></span>Показать бланк</label>
-        <div class="calib" title="Если текст на бланке смещён: распечатайте на обычной бумаге, приложите к бланку на просвет и подправьте X/Y">
-          <span class="cl">Сдвиг печати для <b id="calLang"></b>, мм:</span>
+        <button class="calbtn" id="calToggle" aria-expanded="false" aria-controls="calPanel" title="Настроить сдвиг печати под ваш принтер">
+          <span class="gear">⚙</span><span>Сдвиг печати</span><span class="calv" id="calVal"></span><span class="chev">▾</span></button>
+        <div class="calib hidden" id="calPanel">
+          <span class="cl">Сдвиг для <b id="calLang"></b>, мм:</span>
           <label>X <input type="number" step="0.5" id="calX"></label>
           <label>Y <input type="number" step="0.5" id="calY"></label>
           <label>Масштаб, % <input type="number" step="0.1" id="calS"></label>
           <button id="calReset">Сброс</button>
+          <span class="muted cal-help">Если текст смещён: распечатайте на обычной бумаге, приложите к бланку на просвет и подправьте X/Y.</span>
         </div>
       </div>
       <div class="editbar hidden" id="editBar">
@@ -937,7 +950,7 @@ function refreshPreview(){
   else{const plan=getPlan(lang);
     $('#fitInfo').innerHTML=plan.pages<=MAX_PAGES?`шрифт таблицы ${plan.pt} pt, строк ${plan.rows.length}, листов на студента: ${plan.pages}`:`<b style="color:#d40000">⚠ не помещается: нужно ${plan.pages} листа при ${plan.pt} pt (лимит ${MAX_PAGES})</b>`;}
   $('#calLang').textContent=isDipl()?'этого бланка':(S.lang==='kz'?'каз. бланка':'рус. бланка');
-  const c=calOf(); $('#calX').value=c.x; $('#calY').value=c.y; $('#calS').value=c.s;
+  const c=calOf(); $('#calX').value=c.x; $('#calY').value=c.y; $('#calS').value=c.s; calSummary();
   document.querySelectorAll('#studTable tr').forEach((tr,i)=>tr.classList.toggle('cur',i===S.cur));
   updateSelBar(); renderChecks();
 }
@@ -1293,7 +1306,14 @@ $('#stuPrev').onclick=()=>goStu(-1); $('#stuNext').onclick=()=>goStu(1);
 $('#showBg').onchange=refreshPreview;
 ['calX','calY','calS'].forEach(id=>$('#'+id).oninput=()=>{const c=calOf();
   c.x=parseFloat($('#calX').value)||0;c.y=parseFloat($('#calY').value)||0;c.s=parseFloat($('#calS').value)||100;
-  store.set('calib2',S.calib);refreshPreviewDebounced()});
+  store.set('calib2',S.calib);calSummary();refreshPreviewDebounced()});
+function calSummary(){const c=calOf();const f=v=>String(+(+v||0).toFixed(2)).replace('.',',');
+  const changed=(+c.x||0)!==0||(+c.y||0)!==0||(+c.s||100)!==100;
+  const el=$('#calVal'); el.textContent=`X ${f(c.x)} · Y ${f(c.y)} · ${f(c.s||100)}%`; el.classList.toggle('on',changed);
+  el.title=changed?'Сдвиг настроен':'Без сдвига'}
+function setCalOpen(open){$('#calPanel').classList.toggle('hidden',!open);$('#calToggle').setAttribute('aria-expanded',open);store.set('calOpen',open)}
+$('#calToggle').onclick=()=>setCalOpen($('#calPanel').classList.contains('hidden'));
+setCalOpen(store.get('calOpen',false));
 $('#calReset').onclick=()=>{S.calib[pkey()]={x:0,y:0,s:100};store.set('calib2',S.calib);refreshPreview()};
 $('#selAll').onclick=()=>{S.students.forEach(s=>s.sel=true);renderStudents()};
 $('#selNone').onclick=()=>{S.students.forEach(s=>s.sel=false);renderStudents()};
