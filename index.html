@@ -221,9 +221,12 @@ label.f{font-size:12px;font-weight:500;color:#475467;margin:12px 0 5px}
 .switch input:checked+.sl{background:var(--acc)}
 .switch input:checked+.sl::after{transform:translateX(16px)}
 .switch input:focus-visible+.sl{box-shadow:0 0 0 3px rgba(36,86,214,.25)}
-.calib{margin-left:auto}
-.calib>summary{cursor:pointer;font-size:13px;font-weight:500;color:#475467;padding:4px 0}
-.calib[open]{flex-basis:100%;margin-left:0}
+.pv-opts{align-items:center}
+.calib{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:#475467}
+.calib label{display:inline-flex;align-items:center;gap:6px;font-weight:500}
+.calib input{width:76px;padding:6px 8px}
+.calib #calS{width:84px}
+.calib button{padding:6px 12px}
 .printbar{border-radius:12px;background:linear-gradient(180deg,#f1faf4,#e9f6ee);border-color:#cfe8d7;padding:12px}
 .pbtn{border-radius:10px}
 #check{border-radius:10px}
@@ -442,16 +445,13 @@ main:not(.empty) .drop{padding:16px}
       <div class="pv-opts">
         <label class="switch"><input type="checkbox" id="editMode"><span class="sl"></span>Режим правки</label>
         <label class="switch"><input type="checkbox" id="showBg" checked><span class="sl"></span>Показать бланк</label>
-        <details class="calib">
-          <summary>⚙ Сдвиг печати для <b id="calLang"></b></summary>
-          <div class="toolbar" style="margin:8px 0 0">
-            X, мм <input type="number" step="0.5" id="calX" style="width:76px">
-            Y, мм <input type="number" step="0.5" id="calY" style="width:76px">
-            Масштаб, % <input type="number" step="0.1" id="calS" style="width:84px">
-            <button id="calReset">Сброс</button>
-          </div>
-          <p class="muted" style="margin:6px 0 0">Если текст на бланке смещён, распечатайте на обычной бумаге, приложите к бланку на просвет и подправьте X/Y.</p>
-        </details>
+        <div class="calib" title="Если текст на бланке смещён: распечатайте на обычной бумаге, приложите к бланку на просвет и подправьте X/Y">
+          <span class="cl">Сдвиг печати для <b id="calLang"></b>, мм:</span>
+          <label>X <input type="number" step="0.5" id="calX"></label>
+          <label>Y <input type="number" step="0.5" id="calY"></label>
+          <label>Масштаб, % <input type="number" step="0.1" id="calS"></label>
+          <button id="calReset">Сброс</button>
+        </div>
       </div>
       <div class="editbar hidden" id="editBar">
         <div class="toolbar" style="margin:0">
