@@ -106,6 +106,8 @@
   #check.ok{background:#eaf6ec;border:1px solid #b7dfbf;color:#1e6b2f}
   #check.bad{background:#fdecec;border:1px solid #f1b0b0;color:#a40000}
   #check ul{margin:4px 0 0;padding-left:18px}
+  #marq{position:absolute;border:1.5px dashed #1f5fbf;background:rgba(31,95,191,.10);pointer-events:none;z-index:15}
+  #previewWrap.editmode #previewScale{user-select:none}
   #printArea{display:none}
   @media print{
     body{background:#fff}
@@ -248,7 +250,7 @@
         <div class="toolbar" style="margin:0">
           <b id="selName">Ничего не выбрано</b>
           <span id="selCtl" class="hidden">
-            X <input type="number" step="0.5" id="selX" style="width:70px"> Y <input type="number" step="0.5" id="selY" style="width:70px"> мм
+            <span id="selXYlab">X</span> <input type="number" step="0.5" id="selX" style="width:70px"> <input type="number" step="0.5" id="selY" style="width:70px">
             <button id="fsMinus" title="Меньше шрифт">A−</button><button id="fsPlus" title="Больше шрифт">A+</button>
             <button id="selReset">Вернуть на место</button>
             <button id="selDel" class="hidden">Удалить</button>
@@ -259,7 +261,7 @@
           <button id="resetPos">Сбросить все положения</button>
           <button id="resetOver">Сбросить правки у студента</button>
         </div>
-        <div class="hint">Перетаскивайте мышью поле или часть таблицы. С зажатым <b>Shift</b> по ячейке таблицы двигается только её колонка. Стрелки сдвигают на 0,5 мм, с Shift на 2 мм. <b>Двойной клик</b> по тексту меняет его: оценки и ФИО меняются только у этого студента, остальное у всех. Положения запоминаются для каждого бланка отдельно.</div>
+        <div class="hint"><b>Выделение:</b> клик — один объект; <b>Ctrl+клик</b> — добавить/убрать из выделения; зажмите левую кнопку на пустом месте и <b>обведите рамкой</b> — выделятся все объекты внутри; <b>Ctrl+A</b> — выделить всё; Esc — снять выделение. Перетаскивание двигает все выделенные вместе. С зажатым <b>Shift</b> по ячейке таблицы двигается только эта колонка и только в этой части таблицы. Стрелки сдвигают выделенное на 0,5 мм, с Shift на 2 мм. <b>Двойной клик</b> по тексту меняет его: оценки и ФИО меняются только у этого студента, остальное у всех. Положения запоминаются для каждого бланка отдельно.</div>
       </div>
       <div class="toolbar">
         <button class="primary" id="printKz" data-show="supp">Печать — каз. бланки (выбранные)</button>
@@ -357,7 +359,7 @@ const DEFAULTS = {yearFrom:'',yearTo:'',orgKz:'',orgRu:'',specKz:'',specRu:'',qu
   deputy:'',curator:'',headerFont:12,maxFont:9,minFont:5,latin:true,numbering:true,numberModulesOnly:true,autoFit:false,headerOnAll:true,
   formKz:'күндізгі',formRu:'очная',commDate:'',issueDate:'',director:'',dipDeputy:'',locKz:'',locRu:''};
 const S = {common:{...DEFAULTS}, rows:[], students:[], lang:'kz', cur:0, groupKey:'', form:store.get('form',null),
-  calib:store.get('calib2',{}), pos:store.get('pos2',{}), sel:null, edit:false, sc:1};
+  calib:store.get('calib2',{}), pos:store.get('pos2',{}), sel:[], edit:false, sc:1};
 /* migrate positions from the previous version (ОБКБ supplement only) */
 (function(){const old=store.get('pos',null), oc=store.get('calib',null);
   if(old&&!store.get('migrated',false)){for(const l of ['kz','ru']){const o=old[l]||{},n={};
@@ -640,7 +642,7 @@ function buildSheet(stu,lang,withBg,edit,page,ti,plan){
     img.style.width=sh.mmW+'mm'; img.style.height=(sh.bgH||sh.h)*K+'mm'; sheet.appendChild(img)}
   const ct=el(sheet,'content',{width:sh.mmW+'mm',height:sh.mmH+'mm',transform:`translate(${cal.x||0}mm,${cal.y||0}mm) scale(${(cal.s||100)/100})`});
   const grp=id=>{const o=posOf(id,lang);const g=el(ct,'grp',{transform:`translate(${o.x}mm,${o.y}mm)`});g.dataset.obj=id;
-    if(edit&&S.sel===id)g.classList.add('sel');return g};
+    if(edit&&S.sel.includes(id))g.classList.add('sel');return g};
   if(!extra||C.headerOnAll){
     sh.fields.forEach(f=>{
       placeText(grp(f.id),getVal(f.key,stu),f.lines,C.headerFont+f.dfs+(posOf(f.id,lang).fs||0),K,f.align,(edit||S.marking)?f.key:null,(S.marking?'⚠ ':'')+f.label);
@@ -651,22 +653,22 @@ function buildSheet(stu,lang,withBg,edit,page,ti,plan){
   }
   if(!plan) return sheet;
   const tg=sh.tables.map((t,i)=>grp('t'+ti+'_'+i));
-  const cx=[0,1,2,3,4,5,6,7].map(k=>posOf('col'+k,lang).x||0);
+  const cxs=sh.tables.map((t,i)=>{const gid='t'+ti+'_'+i;return [0,1,2,3,4,5,6,7].map(k=>(posOf('col'+k,lang).x||0)+(posOf('col'+k+'@'+gid,lang).x||0))});
   const ov=overOf(stu);
   plan.rows.forEach((r,i)=>{
     const p=plan.pos[i]; if(!p||p.page!==page) return;
     const T=sh.tables[p.part], X=T.cols.map(v=>v*K), top=T.top*K+0.3+p.y+0.5;
-    const f=plan.pt+'pt', bold=r.type==='module'||r.type==='section', g=tg[p.part];
+    const f=plan.pt+'pt', bold=r.type==='module'||r.type==='section', g=tg[p.part], cx=cxs[p.part], gid='t'+ti+'_'+p.part;
     const cell=(ci,txt,key,cls,st)=>{if((txt==null||txt==='')&&!edit)return;
       const d=el(g,'cell '+(cls||'c'),Object.assign({left:(X[ci]+cx[ci])+'mm',width:(X[ci+1]-X[ci])+'mm',top:top+'mm',fontSize:f,
         fontWeight:bold?'bold':'normal'},st||{}),txt??'');
       d.dataset.col=ci; if(edit&&key)d.dataset.edit=key;
-      if(edit&&S.sel==='col'+ci)d.classList.add('selcol');};
+      if(edit&&S.sel.includes('col'+ci+'@'+gid))d.classList.add('selcol');};
     cell(0,r.no,null);
     cell(1,lang==='kz'?r.kz:r.ru,`r:${r.idx}:${lang}`,'name',{left:(X[1]+0.8+cx[1])+'mm',width:(X[2]-X[1]-1.6)+'mm'});
     cell(2,r.hours,`r:${r.idx}:hours`); cell(3,r.credits,`r:${r.idx}:credits`);
     if(r.g!=null){[0,1,2,3].forEach(k=>{const key=`${r.idx}:${k}`,v=getVal('g:'+key,stu);
-      if((v==null||v==='')&&S.marking){const d=el(g,'cell c miss',{left:(X[4+k]+cx[4+k])+'mm',width:(X[5+k]-X[4+k])+'mm',top:top+'mm',fontSize:f},'—');d.dataset.col=4+k;if(edit)d.dataset.edit='g:'+key}
+      if((v==null||v==='')&&S.marking){const d=el(g,'cell c miss',{left:(X[4+k]+cx[4+k])+'mm',width:(X[5+k]-X[4+k])+'mm',top:top+'mm',fontSize:f},'—');d.dataset.col=4+k;if(edit)d.dataset.edit='g:'+key;if(edit&&S.sel.includes('col'+(4+k)+'@'+gid))d.classList.add('selcol')}
       else cell(4+k,v,'g:'+key)})}
   });
   return sheet;
@@ -1017,7 +1019,7 @@ function confirmPrint(list,lang){
 function resetDoc(){
   if(S.students.length&&!confirm('Сбросить загруженную ведомость и загрузить другой файл?\n\nНастройки положения полей и сдвиги печати сохранятся.')) return;
   closeEditor(false);
-  S.rows=[];S.students=[];S.groupKey='';S.common={...DEFAULTS};S.cur=0;S.sel=null;planCache={};
+  S.rows=[];S.students=[];S.groupKey='';S.common={...DEFAULTS};S.cur=0;S.sel=[];planCache={};
   $('#file').value='';$('#fileInfo').textContent='';$('#topInfo').textContent='';
   ['#cardCommon','#cardStud','#cardSubj','#cardPreview'].forEach(s=>$(s).classList.add('hidden'));
   ['#dlCurrent','#dlReset','#btnReset'].forEach(s=>$(s).classList.add('hidden'));
@@ -1039,7 +1041,7 @@ function renderMenu(){
 }
 function showMenu(){renderMenu();$('#menu').classList.remove('hidden');$('#app').classList.add('hidden');applyPanel();$('#formTitle').textContent='Печать дипломов и приложений'}
 function chooseForm(id){
-  S.form=id; store.set('form',id); S.sel=null;
+  S.form=id; store.set('form',id); S.sel=[];
   $('#menu').classList.add('hidden'); $('#app').classList.remove('hidden');
   applyFormVisibility(); applyPanel(); if(S.students.length){renderStudents();refreshPreview()}
 }
@@ -1053,7 +1055,7 @@ drop.ondragleave=()=>drop.classList.remove('over');
 drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');e.dataTransfer.files[0]&&handleFile(e.dataTransfer.files[0])};
 
 document.querySelectorAll('#langSeg button').forEach(b=>b.onclick=()=>{
-  S.lang=b.dataset.l;S.sel=null;document.querySelectorAll('#langSeg button').forEach(x=>x.classList.toggle('on',x===b));refreshPreview()});
+  S.lang=b.dataset.l;S.sel=[];document.querySelectorAll('#langSeg button').forEach(x=>x.classList.toggle('on',x===b));refreshPreview()});
 $('#studSel').onchange=e=>{S.cur=+e.target.value;refreshPreview()};
 $('#showBg').onchange=refreshPreview;
 ['calX','calY','calS'].forEach(id=>$('#'+id).oninput=()=>{const c=calOf();
@@ -1098,80 +1100,122 @@ applyPanel();
 
 /* ===== edit mode ===== */
 const wrap=$('#previewWrap');
-$('#editMode').onchange=e=>{S.edit=e.target.checked;S.sel=null;$('#editBar').classList.toggle('hidden',!S.edit);
+$('#editMode').onchange=e=>{S.edit=e.target.checked;S.sel=[];$('#editBar').classList.toggle('hidden',!S.edit);
   wrap.classList.toggle('editmode',S.edit);refreshPreview()};
 function objLabel(id){
-  if(/^col(\d)$/.test(id)) return ['Колонка «№»','Колонка «Наименование»','Колонка «часов»','Колонка «кредитов»','Колонка «%»','Колонка «буквенная»','Колонка «в баллах»','Колонка «пятибалльная»'][+id.slice(3)];
+  let mc=id.match(/^col(\d)(?:@t(\d+)_(\d+))?$/);
+  if(mc){const nm=['«№»','«Наименование»','«часов»','«кредитов»','«%»','«буквенная»','«в баллах»','«пятибалльная»'][+mc[1]];
+    return 'Колонка '+nm+(mc[2]!=null?` (лист ${+mc[2]+1}, ${mc[3]==='0'?'левая':'правая'} часть)`:'')}
   let m=id.match(/^t(\d+)_(\d+)$/); if(m) return `Таблица: лист ${+m[1]+1}, ${m[2]==='0'?'левая':'правая'} часть`;
   for(const n of tplList()){const f=SHEETS[n].fields.find(f=>f.id===id); if(f) return f.label}
   const c=(P().custom||[]).find(c=>c.id===id); return c?'Свой текст: '+c.text:id;
 }
+const isCol=id=>/^col/.test(id), canFs=id=>!/^(t\d|col)/.test(id);
 function updateSelBar(){
   if(!S.edit) return;
-  const id=S.sel;
-  $('#selName').textContent=id?objLabel(id):'Ничего не выбрано — кликните по объекту на бланке';
-  $('#selCtl').classList.toggle('hidden',!id);
-  if(!id) return;
-  const o=posOf(id);
-  if(document.activeElement!==$('#selX'))$('#selX').value=+o.x.toFixed(2);
-  if(document.activeElement!==$('#selY'))$('#selY').value=+o.y.toFixed(2);
-  $('#selY').disabled=/^col/.test(id);
-  const fsOk=!/^(t\d|col)/.test(id);
-  $('#fsMinus').disabled=$('#fsPlus').disabled=!fsOk;
-  $('#selDel').classList.toggle('hidden',!/^u/.test(id));
+  const ids=S.sel, n=ids.length;
+  $('#selName').textContent=!n?'Ничего не выбрано — кликните по объекту или обведите несколько рамкой'
+    :n===1?objLabel(ids[0]):`Выбрано объектов: ${n} — ${ids.slice(0,4).map(objLabel).join(', ')}${n>4?' …':''}`;
+  $('#selCtl').classList.toggle('hidden',!n);
+  if(!n) return;
+  const one=n===1;
+  ['#selX','#selY'].forEach(s=>{$(s).classList.toggle('hidden',!one)});
+  $('#selXYlab').classList.toggle('hidden',!one);
+  if(one){const o=posOf(ids[0]);
+    if(document.activeElement!==$('#selX'))$('#selX').value=+o.x.toFixed(2);
+    if(document.activeElement!==$('#selY'))$('#selY').value=+o.y.toFixed(2);
+    $('#selY').disabled=isCol(ids[0]);}
+  $('#fsMinus').disabled=$('#fsPlus').disabled=!ids.some(canFs);
+  $('#selReset').textContent=one?'Вернуть на место':'Вернуть выбранные на место';
+  $('#selDel').classList.toggle('hidden',!ids.some(id=>/^u/.test(id)));
 }
 let rafPending=false;
 const refreshSoon=()=>{if(rafPending)return;rafPending=true;requestAnimationFrame(()=>{rafPending=false;refreshPreview()})};
-let drag=null, lastDown=null;
+let drag=null, lastDown=null, marq=null;
+const marqEl=document.createElement('div'); marqEl.id='marq'; marqEl.className='hidden'; wrap.appendChild(marqEl);
+function moveSel(dx,dy){S.sel.forEach(id=>{const o=posOf(id);o.x=Math.round((o.x+dx)*10)/10;if(!isCol(id))o.y=Math.round((o.y+dy)*10)/10})}
 wrap.addEventListener('pointerdown',e=>{
   if(!S.edit||e.button!==0||e.target.closest('#ed')) return;
   if(edState) closeEditor(true);
+  if(document.activeElement&&document.activeElement!==document.body) document.activeElement.blur();
+  const add=e.ctrlKey||e.metaKey;
   const en=e.target.closest('[data-edit]'), now=Date.now();
-  if(en&&lastDown&&now-lastDown.t<450&&lastDown.key===en.dataset.edit&&Math.hypot(e.clientX-lastDown.x,e.clientY-lastDown.y)<6){
+  if(!add&&en&&lastDown&&now-lastDown.t<450&&lastDown.key===en.dataset.edit&&Math.hypot(e.clientX-lastDown.x,e.clientY-lastDown.y)<6){
     lastDown=null; e.preventDefault();
     const n=document.elementFromPoint(e.clientX,e.clientY); const nn=n&&n.closest('[data-edit]');
     openEditor(nn||en); return;
   }
   lastDown=en?{t:now,key:en.dataset.edit,x:e.clientX,y:e.clientY}:null;
-  const g=e.target.closest('.grp'); if(!g){S.sel=null;refreshPreview();return}
+  const g=e.target.closest('.grp');
+  if(!g){ // empty place: start a selection rectangle
+    if(!e.target.closest('.sheet')&&e.target!==wrap&&!e.target.closest('#previewScale')) return;
+    const wr=wrap.getBoundingClientRect();
+    marq={x0:e.clientX,y0:e.clientY,add,base:add?S.sel.slice():[],wr};
+    wrap.setPointerCapture(e.pointerId); e.preventDefault(); return;
+  }
   let id=g.dataset.obj;
   const cell=e.target.closest('.cell');
-  if(e.shiftKey&&cell&&cell.dataset.col!=null) id='col'+cell.dataset.col;
-  S.sel=id; const o=posOf(id);
-  drag={id,sx:e.clientX,sy:e.clientY,ox:o.x,oy:o.y,moved:false};
+  if(e.shiftKey&&cell&&cell.dataset.col!=null) id='col'+cell.dataset.col+'@'+g.dataset.obj;
+  if(add){ S.sel=S.sel.includes(id)?S.sel.filter(x=>x!==id):[...S.sel,id]; refreshPreview(); e.preventDefault(); return; }
+  if(!S.sel.includes(id)) S.sel=[id];
+  drag={sx:e.clientX,sy:e.clientY,orig:S.sel.map(i=>{const o=posOf(i);return [i,o.x,o.y]}),moved:false};
   wrap.setPointerCapture(e.pointerId); e.preventDefault(); refreshPreview();
 });
 wrap.addEventListener('pointermove',e=>{
+  if(marq){
+    const x1=Math.min(marq.x0,e.clientX),y1=Math.min(marq.y0,e.clientY),x2=Math.max(marq.x0,e.clientX),y2=Math.max(marq.y0,e.clientY);
+    marq.r={x1,y1,x2,y2};
+    if(x2-x1>3||y2-y1>3){const wr=wrap.getBoundingClientRect();marqEl.classList.remove('hidden');
+      Object.assign(marqEl.style,{left:(x1-wr.left+wrap.scrollLeft)+'px',top:(y1-wr.top+wrap.scrollTop)+'px',width:(x2-x1)+'px',height:(y2-y1)+'px'})}
+    return;
+  }
   if(!drag) return;
   const dx=e.clientX-drag.sx, dy=e.clientY-drag.sy;
   if(!drag.moved&&Math.hypot(dx,dy)<3) return;
   drag.moved=true;
-  const k=25.4/96/S.sc, o=posOf(drag.id);
-  o.x=Math.round((drag.ox+dx*k)*10)/10;
-  if(!/^col/.test(drag.id)) o.y=Math.round((drag.oy+dy*k)*10)/10;
+  const k=25.4/96/S.sc;
+  drag.orig.forEach(([i,ox,oy])=>{const o=posOf(i);o.x=Math.round((ox+dx*k)*10)/10;if(!isCol(i))o.y=Math.round((oy+dy*k)*10)/10});
   refreshSoon();
 });
-const endDrag=()=>{if(drag){if(drag.moved)savePos();drag=null}};
+const endDrag=()=>{
+  if(marq){
+    const r=marq.r; marqEl.classList.add('hidden');
+    if(r&&(r.x2-r.x1>3||r.y2-r.y1>3)){
+      const hit=new Set(marq.base);
+      document.querySelectorAll('#previewScale .grp').forEach(g=>{
+        for(const ch of g.children){const b=ch.getBoundingClientRect(); if(!b.width&&!b.height)continue;
+          if(b.right>=r.x1&&b.left<=r.x2&&b.bottom>=r.y1&&b.top<=r.y2){hit.add(g.dataset.obj);break}}});
+      S.sel=[...hit];
+    } else if(!marq.add) S.sel=[];
+    marq=null; refreshPreview(); return;
+  }
+  if(drag){if(drag.moved)savePos();drag=null}
+};
 wrap.addEventListener('pointerup',endDrag); wrap.addEventListener('pointercancel',endDrag);
 document.addEventListener('keydown',e=>{
-  if(!S.edit||!S.sel) return;
-  const tag=(document.activeElement||{}).tagName; if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT') return;
-  const st=e.shiftKey?2:0.5, o=posOf(S.sel), col=/^col/.test(S.sel);
+  if(!S.edit) return;
+  const ae=document.activeElement||{}, tag=ae.tagName;
+  if(tag==='TEXTAREA'||tag==='SELECT'||(tag==='INPUT'&&!['checkbox','radio','button'].includes(ae.type))) return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'||(e.ctrlKey||e.metaKey)&&e.code==='KeyA'){e.preventDefault();
+    S.sel=[...new Set([...document.querySelectorAll('#previewScale .grp')].filter(g=>g.children.length).map(g=>g.dataset.obj))];refreshPreview();return}
+  if(!S.sel.length) return;
+  const st=e.shiftKey?2:0.5;
   const m={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[e.key];
-  if(m){e.preventDefault();o.x=Math.round((o.x+m[0])*10)/10;if(!col)o.y=Math.round((o.y+m[1])*10)/10;savePos();refreshPreview()}
-  if(e.key==='Escape'){S.sel=null;refreshPreview()}
-  if((e.key==='Delete'||e.key==='Backspace')&&/^u/.test(S.sel)){e.preventDefault();$('#selDel').click()}
+  if(m){e.preventDefault();moveSel(m[0],m[1]);savePos();refreshPreview()}
+  if(e.key==='Escape'){S.sel=[];refreshPreview()}
+  if((e.key==='Delete'||e.key==='Backspace')&&S.sel.some(id=>/^u/.test(id))){e.preventDefault();$('#selDel').click()}
 });
-$('#selX').oninput=()=>{if(!S.sel)return;posOf(S.sel).x=parseFloat($('#selX').value)||0;savePos();refreshSoon()};
-$('#selY').oninput=()=>{if(!S.sel)return;posOf(S.sel).y=parseFloat($('#selY').value)||0;savePos();refreshSoon()};
-$('#fsMinus').onclick=()=>{const o=posOf(S.sel);o.fs=(o.fs||0)-0.5;savePos();refreshPreview()};
-$('#fsPlus').onclick=()=>{const o=posOf(S.sel);o.fs=(o.fs||0)+0.5;savePos();refreshPreview()};
-$('#selReset').onclick=()=>{const o=posOf(S.sel);o.x=0;o.y=0;o.fs=0;savePos();refreshPreview()};
-$('#selDel').onclick=()=>{const p=P();p.custom=(p.custom||[]).filter(c=>c.id!==S.sel);delete p[S.sel];S.sel=null;savePos();refreshPreview()};
+$('#selX').oninput=()=>{if(S.sel.length!==1)return;posOf(S.sel[0]).x=parseFloat($('#selX').value)||0;savePos();refreshSoon()};
+$('#selY').oninput=()=>{if(S.sel.length!==1)return;posOf(S.sel[0]).y=parseFloat($('#selY').value)||0;savePos();refreshSoon()};
+$('#fsMinus').onclick=()=>{S.sel.filter(canFs).forEach(id=>{const o=posOf(id);o.fs=(o.fs||0)-0.5});savePos();refreshPreview()};
+$('#fsPlus').onclick=()=>{S.sel.filter(canFs).forEach(id=>{const o=posOf(id);o.fs=(o.fs||0)+0.5});savePos();refreshPreview()};
+$('#selReset').onclick=()=>{S.sel.forEach(id=>{const o=posOf(id);o.x=0;o.y=0;o.fs=0});savePos();refreshPreview()};
+$('#selDel').onclick=()=>{const p=P();const del=S.sel.filter(id=>/^u/.test(id));
+  p.custom=(p.custom||[]).filter(c=>!del.includes(c.id));del.forEach(id=>delete p[id]);S.sel=S.sel.filter(id=>!del.includes(id));savePos();refreshPreview()};
 $('#resetPos').onclick=()=>{const keep=P().custom;S.pos[pkey()]={custom:keep};savePos();refreshPreview()};
 $('#resetOver').onclick=()=>{const s=S.students[S.cur];s.over={};saveAll();renderStudents();refreshPreview()};
 $('#addText').onclick=()=>{const p=P();p.custom=p.custom||[];
-  const id='u'+Date.now().toString(36);p.custom.push({id,text:'Новый текст',x0:60,y0:isDipl()?60:100});S.sel=id;savePos();refreshPreview();
+  const id='u'+Date.now().toString(36);p.custom.push({id,text:'Новый текст',x0:60,y0:isDipl()?60:100});S.sel=[id];savePos();refreshPreview();
   setTimeout(()=>{const d=document.querySelector(`#previewScale [data-edit="u:${id}"]`);if(d)openEditor(d)},30)};
 
 let edState=null;
