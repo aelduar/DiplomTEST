@@ -944,8 +944,10 @@ function buildSheet(stu,lang,withBg,edit,page,ti,plan){
     const pairSize={}, pairMode={};
     if(isDipl()){const PAIR={cy:'cm',cmy:'cm',iy:'im',imy:'im'};
       sh.fields.forEach(f=>{const g=(f.id.slice(2) in PAIR)?PAIR[f.id.slice(2)]:f.id.slice(2);
+        f._g=g;
+        if(g==='qual') return; // qualification: each half fills its own lines (the KZ blank has only one line for it)
         const p=placeText(null,getVal(f.key,stu),f.lines,ptOf(f),K,f.align,null,null,f.whole);
-        if(p!=null) pairSize[g]=Math.min(pairSize[g]??99,p); f._g=g;
+        if(p!=null) pairSize[g]=Math.min(pairSize[g]??99,p);
         if(f.whole&&p!=null){const m=placeText.mode,rank={one:0,two:1,next:2}; if(rank[m]>(rank[pairMode[g]]??-1)) pairMode[g]=m}});
       // names: once both halves use the same layout, size them again for that layout
       const names=sh.fields.filter(f=>f.whole&&pairMode[f._g]);
@@ -1600,7 +1602,7 @@ function closeEditor(commit){
 }
 
 window.__dbg={S,buildSheets,curLang,chooseForm,buildWorkbook,sampleModel,currentModel,readExtraSheets,parseRows,loadParsed};
-const APP_VERSION='0.9.10', APP_DATE='08.12.2026';
+const APP_VERSION='0.9.11', APP_DATE='08.12.2026';
 document.querySelectorAll('.vnum').forEach(e=>e.textContent=APP_VERSION);
 document.querySelectorAll('.vdate').forEach(e=>e.textContent=APP_DATE);
 document.title='Печать дипломов и приложений (бета v'+APP_VERSION+')';
