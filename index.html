@@ -111,6 +111,34 @@
   .beta{display:inline-block;vertical-align:middle;font:700 11px/1 system-ui,sans-serif;letter-spacing:.04em;color:#fff;background:#e8710a;border-radius:99px;padding:5px 9px}
   #menu h2 .beta{font-size:12px;margin-left:8px;position:relative;top:-3px}
   .ver{margin-top:28px;padding-top:14px;border-top:1px solid var(--line);color:var(--mute);font-size:13px}
+  .tpls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
+  .tplbtn{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border-radius:10px;border:1.5px solid var(--acc);color:var(--acc);background:#fff}
+  .tplbtn:hover{background:var(--acc2);border-color:var(--acc)}
+  .tplbtn.main{background:var(--acc);color:#fff}
+  .tplbtn.main:hover{filter:brightness(1.08);background:var(--acc)}
+  .tplbtn .ic{font-size:20px;line-height:1}
+  .tplbtn b{display:block;font-size:14px}
+  .tplbtn small{display:block;font-size:12px;opacity:.85}
+  .drop .dropic{display:none}
+  .welcome{display:none}
+  /* empty state: centred welcome */
+  main.empty{grid-template-columns:minmax(0,1fr)}
+  main.empty>section:last-child{display:none}
+  main.empty>section:first-child{max-width:760px;width:100%;margin:6vh auto 0}
+  main.empty #cardUpload{padding:34px 40px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.06)}
+  main.empty .up-title{display:none}
+  main.empty .welcome{display:block}
+  main.empty .welcome h3{font-size:24px;margin:0 0 6px}
+  main.empty .welcome p{color:var(--mute);margin:0 0 22px;font-size:15px}
+  main.empty .tpls{gap:16px;margin-bottom:22px}
+  main.empty .tplbtn{padding:18px 20px;justify-content:center;border-radius:12px}
+  main.empty .tplbtn .ic{font-size:26px}
+  main.empty .tplbtn b{font-size:17px}
+  main.empty .tplbtn small{font-size:13px}
+  main.empty .drop{padding:34px 20px;font-size:15px}
+  main.empty .drop .dropic{display:block;font-size:34px;margin-bottom:6px}
+  main.empty .tplnote{margin-top:14px!important}
+  @media (max-width:600px){.tpls{grid-template-columns:1fr} main.empty #cardUpload{padding:22px 16px}}
   #printArea{display:none}
   @media print{
     body{background:#fff}
@@ -144,18 +172,26 @@
 
 <main id="app" class="hidden">
   <section>
-    <div class="card">
-      <h2>1. Сводная ведомость</h2>
-      <div class="drop" id="drop">Перетащите сюда .xlsx или нажмите, чтобы выбрать файл
+    <div class="card" id="cardUpload">
+      <h2 class="up-title">1. Сводная ведомость</h2>
+      <div class="welcome">
+        <h3>Загрузите сводную ведомость</h3>
+        <p>Нет файла? Скачайте шаблон, заполните его в Excel и загрузите сюда.</p>
+      </div>
+      <div class="tpls">
+        <button class="tplbtn main" id="dlBlank" title="Структура ведомости без оценок и студентов">
+          <span class="ic">⬇</span><span><b>Пустой шаблон</b><small>для заполнения своими данными</small></span></button>
+        <button class="tplbtn" id="dlSample" title="Excel с примером заполнения">
+          <span class="ic">👁</span><span><b>Образец заполнения</b><small>пример с готовыми данными</small></span></button>
+      </div>
+      <div class="drop" id="drop"><span class="dropic">📄</span><b>Перетащите сюда заполненный файл .xlsx</b><br><span class="muted">или нажмите, чтобы выбрать на компьютере</span>
         <input type="file" id="file" accept=".xlsx,.xls" class="hidden"></div>
       <div id="fileInfo" class="muted" style="margin-top:8px"></div>
       <div class="toolbar" style="margin:10px 0 0">
-        <button id="dlSample" title="Excel с примером заполнения: ведомость, студенты, общие данные, инструкция">⬇ Образец Excel</button>
-        <button id="dlBlank" title="Та же структура без оценок и студентов">⬇ Пустой шаблон</button>
         <button id="dlReset" class="hidden" title="Убрать загруженную ведомость и загрузить другой файл">↺ Сбросить и загрузить другой файл</button>
         <button id="dlCurrent" class="hidden" title="Ведомость, номера и общие данные, как они сейчас на сайте">⬇ Выгрузить текущие данные</button>
       </div>
-      <p class="muted" style="margin:6px 0 0">В шаблоне 3 листа: «Общие данные», «Ведомость» и «Студенты». Заполните и загрузите файл обратно.</p>
+      <p class="muted tplnote" style="margin:6px 0 0">В шаблоне 3 листа: «Общие данные», «Ведомость» и «Студенты».</p>
     </div>
 
     <div class="card hidden" id="cardCommon">
@@ -1090,6 +1126,7 @@ $('#printDipl').onclick=()=>doPrint(S.students.filter(s=>s.sel),'both');
 $('#printOne').onclick=()=>doPrint([S.students[S.cur]],curLang());
 window.onresize=refreshPreviewDebounced;
 function applyPanel(){
+  $('#app').classList.toggle('empty',!S.students.length);
   const hidden=store.get('panelHidden',false)&&S.students.length>0;
   $('#app').classList.toggle('collapsed',hidden);
   $('#togglePanel').textContent=hidden?'▶ Показать панель':'◀ Скрыть панель';
