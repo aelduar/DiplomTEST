@@ -155,6 +155,27 @@
   .mbox h3{margin:0 0 6px;font-size:18px}
   .mhint{margin-top:12px;background:#fff8e1;border:1px solid #f3dc8b;border-radius:8px;padding:8px 10px;font-size:13px}
   #printArea.withbg .sheet .bg{display:block!important;opacity:1;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .helpcard{margin-top:30px;width:100%;display:flex;align-items:center;gap:16px;text-align:left;padding:16px 20px;border-radius:14px;border:1px solid #f3dc8b;background:linear-gradient(180deg,#fffaf0,#fff4dc);cursor:pointer}
+  .helpcard:hover{border-color:#e8b84a;box-shadow:0 10px 24px rgba(180,120,0,.12)}
+  .helpcard .hi{font-size:28px;width:48px;height:48px;border-radius:12px;background:#fff;display:grid;place-items:center;flex:none;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .helpcard b{display:block;font-size:17px;color:#3d2c00}
+  .helpcard small{display:block;font-size:13px;color:#7a5d17}
+  .helpcard .go{margin-left:auto;font-weight:600;color:#9a6a00;white-space:nowrap}
+  .mbox.help{width:min(860px,94vw);max-height:90vh;display:flex;flex-direction:column;padding:0}
+  .hhead{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line)}
+  .hhead h3{margin:0;font-size:18px}
+  .hhead button{margin-left:auto;width:36px;height:36px;padding:0;font-size:16px}
+  .hbody{overflow:auto;padding:6px 22px 22px;font-size:14.5px;line-height:1.55}
+  .hlead{color:var(--mute)}
+  .hbody h4{display:flex;align-items:center;gap:10px;font-size:16px;margin:22px 0 8px}
+  .hbody h4 span{width:26px;height:26px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:13px;flex:none}
+  .hbody ul,.hbody ol{margin:6px 0;padding-left:22px}
+  .hbody li{margin:4px 0}
+  .htab{width:100%;border-collapse:collapse;margin:8px 0;font-size:13.5px}
+  .htab th,.htab td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+  .htab th{background:#f6f7fa;font-weight:600}
+  .htab.small{font-size:13px}
+  .hnote{background:#f2f6ff;border:1px solid #d6e2ff;border-radius:8px;padding:8px 10px;font-size:13.5px}
   #printArea{display:none}
   @media print{
     body{background:#fff}
@@ -310,6 +331,7 @@ main:not(.empty) .drop{padding:16px}
 <header class="top">
   <div class="brand" title="Печать дипломов и приложений"><span class="logo">Д</span><span class="bname">Дипломы<small>печать на бланки</small></span></div>
   <button id="btnMenu" title="Выбрать другой бланк">☰ Бланки</button>
+  <button id="btnHelp" title="Как настроить принтер для печати на бланки">🖨 Настройка принтера</button>
   <button id="btnReset" class="hidden" title="Убрать загруженную ведомость и загрузить другой файл">↺ Сбросить</button>
   <button id="togglePanel" title="Скрыть или показать боковую панель">◀ Скрыть панель</button>
   <h1 id="formTitle">Печать дипломов и приложений</h1>
@@ -337,6 +359,11 @@ main:not(.empty) .drop{padding:16px}
     <div class="forms" id="formsSupp"></div>
     <div class="grp-h"><span class="gi teal">🎓</span><div><b>Дипломы</b><small>Казахский и русский текст печатаются вместе на одном развороте.</small></div></div>
     <div class="forms" id="formsDipl"></div>
+    <button class="helpcard" id="menuHelp">
+      <span class="hi">🖨</span>
+      <span><b>Настройка принтера</b><small>Пошаговая инструкция: параметры печати, как класть бланк, как подогнать сдвиг и поворот</small></span>
+      <span class="go">Открыть →</span>
+    </button>
     <div class="ver">Бета-тест · версия <b class="vnum"></b> от <span class="vdate"></span>. Если что-то работает не так — сообщите разработчику.</div>
   </div>
 </div>
@@ -521,6 +548,72 @@ main:not(.empty) .drop{padding:16px}
     <div class="mhint">Откроется окно печати. В поле <b>«Принтер»</b> выберите <b>«Сохранить как PDF»</b> и нажмите «Сохранить».</div>
     <div class="toolbar" style="justify-content:flex-end;margin:14px 0 0">
       <button id="pdfCancel">Отмена</button><button class="primary" id="pdfGo">Сохранить PDF</button>
+    </div>
+  </div>
+</div>
+<div id="helpModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="mbox help">
+    <div class="hhead"><h3 id="helpTitle">🖨 Настройка принтера для печати на бланки</h3><button id="helpClose" aria-label="Закрыть">✕</button></div>
+    <div class="hbody">
+      <p class="hlead">Делается один раз для каждого принтера. Настройки сдвига сайт запоминает отдельно для каждого бланка и языка.</p>
+
+      <h4><span>1</span>Параметры в окне печати браузера</h4>
+      <table class="htab">
+        <tr><th>Параметр</th><th>Приложения</th><th>Дипломы</th></tr>
+        <tr><td>Принтер</td><td colspan="2">ваш принтер (не «Сохранить как PDF»)</td></tr>
+        <tr><td>Размер бумаги</td><td colspan="2"><b>A4</b></td></tr>
+        <tr><td>Ориентация (Макет)</td><td><b>Альбомная</b></td><td><b>Книжная</b></td></tr>
+        <tr><td>Поля</td><td colspan="2"><b>Нет</b> (в Chrome: «Дополнительные настройки» → «Поля» → «Нет»)</td></tr>
+        <tr><td>Масштаб</td><td colspan="2"><b>100%</b> / «По умолчанию». Не «По размеру страницы»</td></tr>
+        <tr><td>Колонтитулы</td><td colspan="2"><b>выключить</b> (иначе на бланке напечатается дата и адрес сайта)</td></tr>
+        <tr><td>Фон / фоновые изображения</td><td colspan="2"><b>выключить</b> — на бланк печатается только текст</td></tr>
+        <tr><td>Двусторонняя печать</td><td colspan="2"><b>выключить</b></td></tr>
+      </table>
+      <p class="hnote">Лучше всего печатать из <b>Google Chrome</b> или <b>Microsoft Edge</b>: в них эти параметры есть и запоминаются.</p>
+
+      <h4><span>2</span>Свойства самого принтера</h4>
+      <ul>
+        <li>В «Свойствах принтера» (кнопка «Настройки» / «Свойства» в системном окне печати) выберите бумагу <b>A4</b>, тип бумаги — <b>плотная / карточки</b> (бланки толще обычной бумаги).</li>
+        <li>Отключите «Масштабировать под размер бумаги», «Печать без полей», «Экономию тонера».</li>
+        <li>Бланки удобнее подавать через <b>лоток ручной подачи</b> по одному листу — так меньше перекос.</li>
+      </ul>
+
+      <h4><span>3</span>Как положить бланк</h4>
+      <ul>
+        <li>Сначала узнайте, как ваш принтер переворачивает лист: на обычном листе карандашом нарисуйте стрелку «↑ верх» в углу, положите в лоток и напечатайте что угодно. Посмотрите, на какой стороне и куда относительно стрелки оказался текст.</li>
+        <li><b>Приложение</b> печатается на A4 <b>альбомной</b>: верх бланка там, где заголовок «Приложение к диплому».</li>
+        <li><b>Диплом</b> печатается на A4 <b>книжной</b>: разворот диплома кладётся в <b>верхнюю половину</b> листа A4 так же, как его сканировали (гербы сверху).</li>
+        <li>Прижмите направляющие лотка к краям бланка — от этого зависит, не будет ли перекоса.</li>
+      </ul>
+
+      <h4><span>4</span>Пробная печать и подгонка</h4>
+      <ol>
+        <li>Выберите бланк и студента, нажмите <b>«Печать текущего»</b> и напечатайте на <b>обычной бумаге</b>.</li>
+        <li>Положите распечатку на настоящий бланк и посмотрите на просвет (к окну или на экран с белым фоном).</li>
+        <li>Откройте <b>«⚙ Сдвиг печати»</b> над бланком и поправьте:
+          <table class="htab small">
+            <tr><th>Что видно</th><th>Что поменять</th></tr>
+            <tr><td>Весь текст сдвинут вправо / влево</td><td><b>X</b>: минус — влево, плюс — вправо (в мм)</td></tr>
+            <tr><td>Весь текст выше / ниже линий</td><td><b>Y</b>: минус — вверх, плюс — вниз (в мм)</td></tr>
+            <tr><td>Слева совпадает, а к правому краю «уезжает»</td><td><b>Масштаб</b>: например 99,5 или 100,5 %</td></tr>
+            <tr><td>Текст идёт наискосок относительно линий</td><td><b>Поворот</b>: например 0,2 или −0,2 °; если не помогает — поправьте направляющие лотка</td></tr>
+          </table>
+        </li>
+        <li>Повторите пробную печать, пока текст не встанет точно в линии. Обычно хватает 2–3 попыток.</li>
+        <li>Сделайте так для <b>каждого бланка и языка</b> (каз. и рус. приложения, каждый вид диплома): у них разные сдвиги.</li>
+      </ol>
+      <p class="hnote">Расстояние удобно мерить линейкой прямо на просвет: если текст выше линии на 1,5 мм — поставьте Y = 1,5.</p>
+
+      <h4><span>5</span>Если что-то не так</h4>
+      <table class="htab small">
+        <tr><th>Проблема</th><th>Решение</th></tr>
+        <tr><td>Текст меньше/больше, чем нужно, по всему листу</td><td>В окне печати стоит не 100 % или «По размеру страницы». Поставьте 100 %.</td></tr>
+        <tr><td>На бланке напечатались дата и адрес сайта</td><td>Выключите «Колонтитулы» в окне печати.</td></tr>
+        <tr><td>Печатается серый скан бланка</td><td>Выключите «Фоновые изображения» в окне печати (на сайте фон и так не печатается).</td></tr>
+        <tr><td>Приложение напечаталось «боком»</td><td>Проверьте ориентацию: для приложений — альбомная, для дипломов — книжная.</td></tr>
+        <tr><td>Каждый раз сдвиг разный</td><td>Лист перекашивается при подаче: подавайте по одному через ручной лоток и прижимайте направляющие.</td></tr>
+        <tr><td>На другом компьютере всё сбилось</td><td>Сдвиги хранятся в браузере каждого компьютера — настройте их заново для этого принтера.</td></tr>
+      </table>
     </div>
   </div>
 </div>
@@ -1361,6 +1454,13 @@ function resetDoc(){
 }
 $('#btnReset').onclick=resetDoc; $('#dlReset').onclick=resetDoc;
 
+/* ----- printer setup guide ----- */
+const openHelp=()=>{$('#helpModal').classList.remove('hidden');$('#helpClose').focus()};
+const closeHelp=()=>$('#helpModal').classList.add('hidden');
+$('#btnHelp').onclick=openHelp; $('#menuHelp').onclick=openHelp; $('#helpClose').onclick=closeHelp;
+$('#helpModal').addEventListener('click',e=>{if(e.target.id==='helpModal')closeHelp()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#helpModal').classList.contains('hidden'))closeHelp()});
+
 /* ----- start menu ----- */
 function renderMenu(){
   const mk=(box,ids)=>{box.innerHTML='';ids.forEach(id=>{const f=FORMS[id];
@@ -1618,7 +1718,7 @@ function closeEditor(commit){
 }
 
 window.__dbg={S,buildSheets,curLang,chooseForm,buildWorkbook,sampleModel,currentModel,readExtraSheets,parseRows,loadParsed};
-const APP_VERSION='0.9.15', APP_DATE='08.12.2026';
+const APP_VERSION='0.9.16', APP_DATE='08.12.2026';
 document.querySelectorAll('.vnum').forEach(e=>e.textContent=APP_VERSION);
 document.querySelectorAll('.vdate').forEach(e=>e.textContent=APP_DATE);
 document.title='Печать дипломов и приложений (бета v'+APP_VERSION+')';
