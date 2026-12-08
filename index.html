@@ -1106,7 +1106,10 @@ function loadParsed(p,fileName){
   for(const k in rng){const v=+stored[k];if(!(v>=rng[k][0]&&v<=rng[k][1]))delete stored[k]}
   delete p.info.deputy; // the deputy's name comes from the defaults / «Общие данные», not from the ведомость header
   S.common={...DEFAULTS,...p.info,...stored,...ex.common}; delete S.common.group;
-  ['orgKz','orgRu','deputy','dipDeputy','director','dipOrgKz1','dipOrgKz2','dipOrgRu1','dipOrgRu2'].forEach(k=>{if(!clean(S.common[k]))S.common[k]=DEFAULTS[k]});
+  // placeholders from old Excel templates («Фамилия И.О.», «КГКП «Название колледжа»» …) count as empty
+  const isPlaceholder=v=>/^фамилия\s*и\.?\s*о\.?$/i.test(clean(v))||/название колледжа|колледж атауы/i.test(clean(v));
+  ['curator'].forEach(k=>{if(isPlaceholder(S.common[k]))S.common[k]=''});
+  ['orgKz','orgRu','deputy','dipDeputy','director','dipOrgKz1','dipOrgKz2','dipOrgRu1','dipOrgRu2'].forEach(k=>{if(!clean(S.common[k])||isPlaceholder(S.common[k]))S.common[k]=DEFAULTS[k]});
   delete S.common.group;
   if(!S.common.commDate&&S.common.yearTo) S.common.commDate='';
   const savedRows=store.get('rows:'+S.groupKey,null);
@@ -1614,7 +1617,7 @@ function closeEditor(commit){
 }
 
 window.__dbg={S,buildSheets,curLang,chooseForm,buildWorkbook,sampleModel,currentModel,readExtraSheets,parseRows,loadParsed};
-const APP_VERSION='0.9.12', APP_DATE='08.12.2026';
+const APP_VERSION='0.9.13', APP_DATE='08.12.2026';
 document.querySelectorAll('.vnum').forEach(e=>e.textContent=APP_VERSION);
 document.querySelectorAll('.vdate').forEach(e=>e.textContent=APP_DATE);
 document.title='Печать дипломов и приложений (бета v'+APP_VERSION+')';
