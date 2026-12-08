@@ -578,7 +578,7 @@ const SHEETS={
 };
 const PORT={w:1241,h:1755,mmW:210,mmH:297,bgH:900};
 for(const n of ['dip_obkb','dip_tkb','dip_otl'])
-  SHEETS[n]={...PORT,bg:n,tables:[],fields:DIPL[n].map(f=>F(f.id,f.label,f.lines,f.key,f.align,'head',f.dfs))};
+  SHEETS[n]={...PORT,bg:n,tables:[],fields:DIPL[n].map(f=>({...F(f.id,f.label,f.lines,f.key,f.align,'head',f.dfs),whole:f.key==='fio'}))};
 
 const FORMS={
   appObkb:{kind:'supp',tag:'Приложение',tone:'blue',title:'Приложение к диплому ОБКБ',sub:'о послесреднем образовании',meta:['A4 альбомная','каз. и рус. бланк','до 2 бланков'],langs:{kz:['obkb_kz'],ru:['obkb_ru']}},
@@ -792,9 +792,14 @@ const mmToPx=mm=>mm*96/25.4;
 function textW(t,pt){ctx.font=FONT(pt);return ctx.measureText(t).width}
 function el(parent,cls,style,text){const d=document.createElement('div');d.className=cls;Object.assign(d.style,style);if(text!=null)d.textContent=text;parent.appendChild(d);return d}
 /* place text on 1..n lines: words wrap, a line too short for the next word is skipped, font shrinks if needed */
-function placeText(parent,text,lines,pt,K,align,edit,ph){
+function placeText(parent,text,lines,pt,K,align,edit,ph,whole){
   text=clean(text);
   const wmm=L=>{const w=(L.x2-L.x1)*K;return w<16?w-0.4:w-2};
+  /* names are never split: the whole text goes on the first line where it fits */
+  if(whole&&clean(text)){const tx=clean(text);
+    const put=(L,p)=>{const d=el(parent,'t',{left:L.x1*K+((L.x2-L.x1)*K-wmm(L))/2+'mm',top:L.y*K+'mm',fontSize:p+'pt',width:wmm(L)+'mm',textAlign:'center'},tx);if(edit)d.dataset.edit=edit};
+    for(const L of lines){for(let p=pt;p>=Math.max(pt-2,7)-1e-9;p-=0.25){if(textW(tx,p)<=mmToPx(wmm(L))){put(L,p);return}}}
+    const L=lines.reduce((a,b)=>(b.x2-b.x1)>(a.x2-a.x1)?b:a); let p=pt; while(p>6&&textW(tx,p)>mmToPx(wmm(L)))p-=0.25; put(L,p); return;}
   if(!text){ if(edit&&ph){const L=lines[0];const d=el(parent,'t ph'+(S.marking?' miss':''),{left:L.x1*K+((L.x2-L.x1)*K-wmm(L))/2+'mm',top:L.y*K+'mm',fontSize:pt+'pt',width:wmm(L)+'mm',textAlign:align},ph);d.dataset.edit=edit} return; }
   /* fit into the first k lines (a line too short for the next word stays empty) */
   const wrap=(p,k)=>{const words=text.split(' ');const res=lines.map(()=>'');let li=0;
@@ -806,7 +811,8 @@ function placeText(parent,text,lines,pt,K,align,edit,ph){
     return res};
   let p=pt,res=null;
   // prefer fewer lines with a slightly smaller font, then all lines with more shrinking
-  for(let k=1;k<=lines.length&&!res;k++){for(p=pt;p>=Math.max(pt-3,7)-1e-9;p-=0.25){res=wrap(p,k);if(res)break}}
+  // keep the normal font size and wrap onto the next lines; shrink only if all lines are not enough
+  p=pt; while(!res&&p>=Math.max(pt-3,7)-1e-9){for(let k=1;k<=lines.length&&!res;k++)res=wrap(p,k); if(!res)p-=0.25}
   if(!res){for(p=pt-3;p>=5;p-=0.25){res=wrap(p,lines.length);if(res)break}}
   if(!res){p=6;res=lines.map(()=>'');let li=0;
     for(const w of text.split(' ')){const cand=res[li]?res[li]+' '+w:w;
@@ -883,7 +889,7 @@ function buildSheet(stu,lang,withBg,edit,page,ti,plan){
     if(edit&&S.sel.includes(id))g.classList.add('sel');return g};
   if(!extra||C.headerOnAll){
     sh.fields.forEach(f=>{
-      placeText(grp(f.id),getVal(f.key,stu),f.lines,C.headerFont+f.dfs+(posOf(f.id,lang).fs||0),K,f.align,(edit||S.marking)?f.key:null,(S.marking?'⚠ ':'')+f.label);
+      placeText(grp(f.id),getVal(f.key,stu),f.lines,C.headerFont+f.dfs+(posOf(f.id,lang).fs||0),K,f.align,(edit||S.marking)?f.key:null,(S.marking?'⚠ ':'')+f.label,f.whole);
     });
     if(page===0)(P(lang).custom||[]).forEach(c=>{const g=grp(c.id);
       const d=el(g,'t',{left:c.x0+'mm',top:c.y0+'mm',fontSize:(C.headerFont+(posOf(c.id,lang).fs||0))+'pt'},c.text);
@@ -1523,7 +1529,7 @@ function closeEditor(commit){
 }
 
 window.__dbg={S,buildSheets,curLang,chooseForm,buildWorkbook,sampleModel,currentModel,readExtraSheets,parseRows,loadParsed};
-const APP_VERSION='0.9.2', APP_DATE='08.12.2026';
+const APP_VERSION='0.9.3', APP_DATE='08.12.2026';
 document.querySelectorAll('.vnum').forEach(e=>e.textContent=APP_VERSION);
 document.querySelectorAll('.vdate').forEach(e=>e.textContent=APP_DATE);
 document.title='Печать дипломов и приложений (бета v'+APP_VERSION+')';
