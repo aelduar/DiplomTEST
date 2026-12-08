@@ -586,7 +586,8 @@ const SHEETS={
 };
 const PORT={w:1241,h:1755,mmW:210,mmH:297,bgH:900};
 for(const n of ['dip_obkb','dip_tkb','dip_otl'])
-  SHEETS[n]={...PORT,bg:n,tables:[],fields:DIPL[n].map(f=>({...F(f.id,f.label,f.lines,f.key,f.align,'head',f.dfs),whole:f.key==='fio'}))};
+  SHEETS[n]={...PORT,bg:n,tables:[],fields:DIPL[n].map(f=>({...F(f.id,f.label,f.lines,f.key,f.align,'head',f.dfs),whole:f.key==='fio',
+    stack:f.id==='k_qual'&&f.lines.length===1}))};
 
 const FORMS={
   appObkb:{kind:'supp',tag:'Приложение',tone:'blue',title:'Приложение к диплому ОБКБ',sub:'о послесреднем образовании',meta:['A4 альбомная','каз. и рус. бланк','до 2 бланков'],langs:{kz:['obkb_kz'],ru:['obkb_ru']}},
@@ -955,6 +956,17 @@ function buildSheet(stu,lang,withBg,edit,page,ti,plan){
       names.forEach(f=>{const p=placeText(null,getVal(f.key,stu),f.lines,ptOf(f),K,f.align,null,null,true,undefined,pairMode[f._g]);
         if(p!=null) pairSize[f._g]=Math.min(pairSize[f._g]??99,p)});}
     sh.fields.forEach(f=>{
+      if(f.stack){ // one printed line on the blank: two tight lines, the lower one on the dotted line
+        const L=f.lines[0], txt=getVal(f.key,stu), max=Math.min(9,7+(posOf(f.id,lang).fs||0)); // 7 pt by default, A+/A− in edit mode changes it
+        let p=max, two=null;
+        const W=mmToPx((L.x2-L.x1)*K-2);
+        const split=q=>{const w=clean(txt).split(' ');let a='',i=0;for(;i<w.length;i++){const c=a?a+' '+w[i]:w[i];if(textW(c,q)>W)break;a=c}
+          const b=w.slice(i).join(' ');return (a&&textW(b,q)<=W)?[a,b]:null};
+        if(clean(txt)&&textW(clean(txt),max)>W){for(p=max;p>=5;p-=0.25){two=split(p);if(two)break}}
+        if(two){const lh=p*0.3528*0.9/K; const g=grp(f.id);
+          two.forEach((s,i)=>{const y=L.y-(1-i)*lh;const d=el(g,'t',{left:L.x1*K+1+'mm',top:y*K+'mm',fontSize:p+'pt',width:(L.x2-L.x1)*K-2+'mm',textAlign:'left'},s);if(edit||S.marking)d.dataset.edit=f.key});
+          return;}
+      }
       placeText(grp(f.id),getVal(f.key,stu),f.lines,ptOf(f),K,f.align,(edit||S.marking)?f.key:null,(S.marking?'⚠ ':'')+f.label,f.whole,isDipl()?pairSize[f._g]:undefined,isDipl()?pairMode[f._g]:undefined);
     });
     if(page===0)(P(lang).custom||[]).forEach(c=>{const g=grp(c.id);
@@ -1602,7 +1614,7 @@ function closeEditor(commit){
 }
 
 window.__dbg={S,buildSheets,curLang,chooseForm,buildWorkbook,sampleModel,currentModel,readExtraSheets,parseRows,loadParsed};
-const APP_VERSION='0.9.11', APP_DATE='08.12.2026';
+const APP_VERSION='0.9.12', APP_DATE='08.12.2026';
 document.querySelectorAll('.vnum').forEach(e=>e.textContent=APP_VERSION);
 document.querySelectorAll('.vdate').forEach(e=>e.textContent=APP_DATE);
 document.title='Печать дипломов и приложений (бета v'+APP_VERSION+')';
