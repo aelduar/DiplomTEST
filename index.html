@@ -822,7 +822,8 @@ function placeText(parent,text,lines,pt,K,align,edit,ph,whole,forceP,forceMode){
     let p,pl=null;
     const order=forceMode==='two'?[two,next,one]:forceMode==='next'?[next,two,one]:[one,two,next];
     if(forceP){p=forceP;for(const fn of order){pl=fn(p);if(pl)break}}
-    else{let r=null;for(const fn of order){r=scan(fn);if(r)break} if(r){[p,pl]=r}}
+    else{ // largest size first; at the same size prefer the layout order (one line, then surname / name)
+      outer:for(let q=pt;q>=lo;q-=0.25){for(const fn of order){const r=fn(q);if(r){p=q;pl=r;break outer}}}}
     placeText.mode=pl&&pl.length===2?'two':(pl&&pl[0][0]!==lines[0]?'next':'one');
     if(!pl){const L=lines.reduce((a,b)=>(b.x2-b.x1)>(a.x2-a.x1)?b:a);
       if(!forceP){p=pt;while(p>6&&!fits(text,p,L))p-=0.25} pl=[[L,text]]}
@@ -937,7 +938,8 @@ function buildSheet(stu,lang,withBg,edit,page,ti,plan){
   const grp=id=>{const o=posOf(id,lang);const g=el(ct,'grp',{transform:`translate(${o.x}mm,${o.y}mm)`});g.dataset.obj=id;
     if(edit&&S.sel.includes(id))g.classList.add('sel');return g};
   if(!extra||C.headerOnAll){
-    const ptOf=f=>C.headerFont+f.dfs+(posOf(f.id,lang).fs||0);
+    const DIPL_MAX_PT=9; // diplomas: text is never larger than 9 pt
+    const ptOf=f=>{const p=C.headerFont+f.dfs+(posOf(f.id,lang).fs||0);return isDipl()?Math.min(DIPL_MAX_PT,p):p};
     // diplomas: the KZ and RU halves use the same size for the same kind of field (the smaller of the two)
     const pairSize={}, pairMode={};
     if(isDipl()){const PAIR={cy:'cm',cmy:'cm',iy:'im',imy:'im'};
@@ -1598,7 +1600,7 @@ function closeEditor(commit){
 }
 
 window.__dbg={S,buildSheets,curLang,chooseForm,buildWorkbook,sampleModel,currentModel,readExtraSheets,parseRows,loadParsed};
-const APP_VERSION='0.9.9', APP_DATE='08.12.2026';
+const APP_VERSION='0.9.10', APP_DATE='08.12.2026';
 document.querySelectorAll('.vnum').forEach(e=>e.textContent=APP_VERSION);
 document.querySelectorAll('.vdate').forEach(e=>e.textContent=APP_DATE);
 document.title='Печать дипломов и приложений (бета v'+APP_VERSION+')';
